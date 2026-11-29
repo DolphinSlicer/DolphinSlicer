@@ -104,13 +104,13 @@ describe('the path played back', () => {
   // A travel (1 s), a retraction in place (0.5 s), two extrusions (2 s, 1 s); next layer: a travel (0.25 s).
   const R = MOVE.Retract;
   const vs: V[] = [
-    { type: T, pos: [0, 0, 0.2], layer: 0 },
-    { type: T, pos: [10, 0, 0.2], layer: 0, time: 1 },
-    { type: R, pos: [10, 0, 0.2], layer: 0, time: 0.5 },
+    { type: T, pos: [0, 0, 0.2], layer: 0, role: 2 },
+    { type: T, pos: [10, 0, 0.2], layer: 0, role: 2, time: 1 },
+    { type: R, pos: [10, 0, 0.2], layer: 0, role: 2, time: 0.5 },
     { type: E, pos: [10, 0, 0.2], layer: 0, role: 2 },
     { type: E, pos: [20, 0, 0.2], layer: 0, role: 2, time: 2 },
     { type: E, pos: [20, 10, 0.2], layer: 0, role: 2, time: 1 },
-    { type: T, pos: [20, 10, 0.4], layer: 1, time: 0.25 },
+    { type: T, pos: [20, 10, 0.4], layer: 1, role: 2, time: 0.25 },
   ];
   const d = buildPreview(file(vs), meta(vs.length, [4.5, 0.25]));
 
@@ -132,6 +132,24 @@ describe('the path played back', () => {
     expect([...d.path.t0]).toEqual([0, 1.5, 3.5, 0]);
     expect([...d.path.t1]).toEqual([1, 3.5, 4.5, 0.25]);
     expect([...d.layerPathTime]).toEqual([4.5, 0.25]);
+  });
+
+  it('gives the start and end G-code no time', () => {
+    // Start G-code: a purge line (2 s) and a wait (60 s); the print (1 s); end G-code: a lift (10 s) and a wait (60 s).
+    const C = 14;
+    const ends: V[] = [
+      { type: T, pos: [0, 0, 0.2], layer: 0, role: C },
+      { type: E, pos: [0, 50, 0.2], layer: 0, role: C, time: 2 },
+      { type: R, pos: [0, 50, 0.2], layer: 0, role: C, time: 60 },
+      { type: E, pos: [10, 50, 0.2], layer: 0, role: 2, time: 1 },
+      { type: T, pos: [10, 50, 50], layer: 0, role: C, time: 10 },
+      { type: R, pos: [10, 50, 50], layer: 0, role: C, time: 60 },
+    ];
+    const e = buildPreview(file(ends), meta(ends.length, [133]));
+    expect(e.path.count).toBe(3);
+    expect([...e.path.t0]).toEqual([0, 0, 1]);
+    expect([...e.path.t1]).toEqual([0, 1, 1]);
+    expect([...e.layerPathTime]).toEqual([1]);
   });
 });
 

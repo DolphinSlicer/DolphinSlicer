@@ -191,6 +191,14 @@ export function buildPreview(buf: ArrayBuffer, meta: PreviewMeta): PreviewData {
     color = u8();
 
   const moveTime = spreadTimes(pos, speed, time, n);
+  // The start and end G-code (before the print's first move and after its last) take no time
+  // when played back: a layer plays its printing, not the homing, waits and parking around it.
+  let printFrom = 0,
+    printTo = n - 1;
+  const custom = (i: number) => role[i] === 0 || role[i] === ROLE_CUSTOM;
+  while (printFrom < n && custom(printFrom)) printFrom++;
+  while (printTo > printFrom && custom(printTo)) printTo--;
+  if (printFrom === n) printFrom = 0;
 
   let segs = 0,
     travels = 0,
@@ -319,16 +327,17 @@ export function buildPreview(buf: ArrayBuffer, meta: PreviewMeta): PreviewData {
       }
     }
     if (i === 0) continue;
+    const dt = i >= printFrom && i <= printTo ? moveTime[i]! : 0;
     if (x === pos[i * 3 - 3] && y === pos[i * 3 - 2] && z === pos[i * 3 - 1]) {
       // In place (a retraction, a pause): time before the next move.
-      clock += moveTime[i]!;
+      clock += dt;
       continue;
     }
     pEnd[pc * 3] = x;
     pEnd[pc * 3 + 1] = y;
     pEnd[pc * 3 + 2] = z;
     pT0[pc] = clock;
-    clock += moveTime[i]!;
+    clock += dt;
     pT1[pc] = clock;
     pRef[pc] =
       t === MOVE.Extrude ? (PATH.Seg << PATH.shift) | sc : t === MOVE.Travel ? (PATH.Travel << PATH.shift) | tc : PATH.Other << PATH.shift;
