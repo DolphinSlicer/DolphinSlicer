@@ -39,6 +39,7 @@ import { select } from '../state/plate';
 import { dismiss, get, isStale, notify, set, useApp } from '../state/store';
 import { deleteVolume, selectedVolume, selectVolume, TYPE_NAMES, volumeName } from '../state/supportVolumes';
 import { About } from './About';
+import { AddPrimitiveButton } from './AddPrimitive';
 import { CalibrationButton } from './Calibration';
 import { ConfirmHost } from './Confirm';
 import { describeError } from './errors';
@@ -444,6 +445,7 @@ function ObjectsCard() {
           >
             <Upload size={16} />
           </button>
+          <AddPrimitiveButton />
           <CalibrationButton />
           <button
             className="icon-btn"
