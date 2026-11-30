@@ -364,7 +364,8 @@ export class GcodeLayer {
     this.mesh.geometry.instanceCount = segs;
     if (this.travel) this.travel.geometry.setDrawRange(0, travels * 2);
     if (p) this.marker.position.set(...p.at);
-    this.marker.visible = !!p;
+    // Only while the layer is played or shown up to a time, not when it is shown whole.
+    this.marker.visible = !!p && time !== Infinity;
   }
 
   get layerRange() {
