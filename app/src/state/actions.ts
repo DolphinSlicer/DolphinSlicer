@@ -853,7 +853,8 @@ function unreadable(name: string, e: unknown) {
   });
 }
 
-export async function importFiles(list: { name: string; bytes: Promise<ArrayBuffer> }[]) {
+/** Models from files; `objectName` names a file's objects (else the file's names for them). */
+export async function importFiles(list: { name: string; bytes: Promise<ArrayBuffer>; objectName?: string }[]) {
   const accepted = list.filter((f) => SUPPORTED.test(f.name));
   for (const f of list.filter((f) => !SUPPORTED.test(f.name))) {
     const step = /\.(step|stp)$/i.test(f.name);
@@ -887,7 +888,7 @@ export async function importFiles(list: { name: string; bytes: Promise<ArrayBuff
       const settings =
         r.info.bbl_3mf && get().objects.length === 0 && is3mfProject({ name: file.name, bytes }) ? r.info.project_config : undefined;
       // All the files of one import are one step to undo.
-      addInspected({ name: file.name, bytes }, r.info, meshesToGeometries(r.meshes, r.info.objects.length), added);
+      addInspected({ name: file.name, bytes }, r.info, meshesToGeometries(r.meshes, r.info.objects.length), added, false, file.objectName);
       added = true;
       if (settings) await loadProjectSettings(file.name, settings);
     }
@@ -1066,7 +1067,7 @@ export function is3mfProject(file: SourceFile): boolean {
   return text.includes('Metadata/project_settings.config') || text.includes('Metadata/Slic3r_PE.config');
 }
 
-function addInspected(file: SourceFile, info: ModelInfo, geos: BufferGeometry[], sameStep = false, keep = false) {
+function addInspected(file: SourceFile, info: ModelInfo, geos: BufferGeometry[], sameStep = false, keep = false, objectName?: string) {
   if (!sameStep) remember();
   const s = get();
   // Desktop keeps a project's positions; a plain model, like an STL, goes where there is room
@@ -1106,7 +1107,7 @@ function addInspected(file: SourceFile, info: ModelInfo, geos: BufferGeometry[],
     return {
       id,
       index: firstIndex + k,
-      name: o.name || file.name,
+      name: objectName || o.name || file.name,
       triangles: o.triangles,
       parts: o.parts,
       modifiers: o.modifiers,
