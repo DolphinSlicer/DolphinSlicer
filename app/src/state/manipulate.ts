@@ -3,11 +3,12 @@
 // Geometry::Transformation: offset, rotation and (possibly mirrored) scaling; so the rotation is
 // absolute angles, and the scale ratios and size are along the object's own axes and do not
 // change when it turns. After each change the object rests on the bed again, as desktop's
-// do_move/do_rotate/do_scale/do_mirror drop it.
+// do_move/do_rotate/do_scale/do_mirror drop it. The object's other instances follow a scale, mirror
+// or turn (not a move, nor a turn about Z only), each keeping its own turn about Z and its place.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Box3, type BufferAttribute, Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Mat4 } from '../engine/types';
-import { geometries, setInstance } from './actions';
+import { geometries, setInstances } from './actions';
 import { get } from './store';
 
 export type Coordinates = 'world' | 'object';
@@ -99,15 +100,38 @@ const first = (id: string) => {
   return m ? new Matrix4().fromArray(m) : null;
 };
 
-/** Store `next`, moved so its center stays at `center` (X and Y), resting on the bed. */
-function place(id: string, next: Matrix4, center: Vector3) {
+/** `next` moved so its center is at `center` (X and Y), resting on the bed. */
+function onBed(id: string, next: Matrix4, center: Vector3): Mat4 {
   const box = boxUnder(id, next);
   const c = box.getCenter(new Vector3());
   const out = next.toArray();
   out[12]! += center.x - c.x;
   out[13]! += center.y - c.y;
   out[14]! -= box.min.z;
-  setInstance(id, 0, out);
+  return out;
+}
+
+const linear = (m: Matrix4) => m.clone().setPosition(0, 0, 0);
+
+/**
+ * Store `next` as the first instance, its center at `center` (X and Y), resting on the bed. With
+ * `sync`, the other instances get the same change (desktop's synchronize_unselected_instances):
+ * L' = L · L₀⁻¹ · L₀', so each keeps how it differs from the first (its turn about Z), at its own center.
+ */
+function place(id: string, next: Matrix4, center: Vector3, sync = true) {
+  const o = get().objects.find((x) => x.id === id);
+  if (!o) return;
+  const old = new Matrix4().fromArray(o.instances[0]!);
+  const change = linear(old).invert().multiply(linear(next));
+  setInstances(
+    id,
+    o.instances.map((m, k) => {
+      if (k === 0) return onBed(id, next, center);
+      if (!sync) return m;
+      const mk = new Matrix4().fromArray(m);
+      return onBed(id, linear(mk).multiply(change).setPosition(new Vector3().setFromMatrixPosition(mk)), centerOf(id, mk));
+    }),
+  );
 }
 
 /** About the object's center, along world axes or its own. */
@@ -128,7 +152,7 @@ export function setPosition(id: string, coords: Coordinates, axis: Axis, value: 
   const delta = new Vector3();
   if (coords === 'world') delta.setComponent(axis, value - center.getComponent(axis));
   else delta.setComponent(axis, value).applyQuaternion(parts(m).rotation);
-  place(id, m, center.add(delta));
+  place(id, m, center.add(delta), false);
 }
 
 /** Set the absolute rotation angles (degrees; null keeps an axis), about the object's center. */
@@ -145,7 +169,8 @@ export function setRotation(id: string, angles: [number | null, number | null, n
   const next = new Matrix4().compose(offset, q, scale);
   const after = lc.clone().applyMatrix4(next);
   next.premultiply(new Matrix4().makeTranslation(before.x - after.x, before.y - after.y, before.z - after.z));
-  place(id, next, centerOf(id, m));
+  // A turn about Z only leaves the other instances as they are (desktop's SyncRotationType::NONE).
+  place(id, next, centerOf(id, m), angles[0] !== null || angles[1] !== null);
 }
 
 /** Scale by `ratios` (1 = unchanged) along the object's own axes, about its center. */
