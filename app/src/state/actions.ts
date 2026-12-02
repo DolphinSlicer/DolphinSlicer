@@ -1223,6 +1223,13 @@ export function setInstance(id: string, k: number, m: Mat4, key = '') {
   touchPlate();
 }
 
+/** Replace all of an object's instances (one undo step). */
+export function setInstances(id: string, list: Mat4[], key = '') {
+  remember(key);
+  set((s) => ({ objects: s.objects.map((o) => (o.id === id ? { ...o, instances: list } : o)) }));
+  touchPlate();
+}
+
 export function deleteObject(id: string) {
   deleteObjects([id]);
 }
