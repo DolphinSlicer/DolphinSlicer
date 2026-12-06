@@ -1,4 +1,4 @@
-// "Slice now" links: https://dolphinslicer.app/?model=<url of an STL/3MF/OBJ/AMF file> opens
+// "Slice now" links: https://dolphinslicer.app/?model=<url of an STL/3MF/OBJ/AMF/STEP file> opens
 // the app with that model on the plate. Other sites put such a link (or button) on a model page
 // (docs/QUICK_LINK.md).
 //
@@ -54,6 +54,7 @@ export function sniffExtension(bytes: ArrayBuffer): string | null {
   if (b[0] === 0x50 && b[1] === 0x4b) return '3mf'; // zip
   const head = new TextDecoder().decode(b).trimStart().toLowerCase();
   if (head.startsWith('solid') && /facet|endsolid/.test(head)) return 'stl';
+  if (head.startsWith('iso-10303-21;')) return 'step';
   if (head.startsWith('<?xml') || head.startsWith('<amf')) return head.includes('<amf') ? 'amf' : null;
   if (/^(v|vn|vt|f|o|g|mtllib|#)\s/m.test(head) && /^v\s/m.test(head)) return 'obj';
   // Binary STL: 80-byte header, triangle count, 50 bytes per triangle.
@@ -116,7 +117,7 @@ async function download(link: QuickLink): Promise<{ name: string; bytes: ArrayBu
     notify({
       kind: 'error',
       title: t('Could not open the model from {host}', { host }),
-      message: t('This link is not an STL, 3MF, OBJ or AMF file.'),
+      message: t('This link is not an STL, 3MF, OBJ, AMF or STEP file.'),
     });
     return null;
   }

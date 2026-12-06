@@ -44,6 +44,8 @@ jobs:
         with: { name: engine-st, path: .work/engine-st }
       - uses: actions/download-artifact@v4
         with: { name: engine-mt, path: .work/engine-mt }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-step, path: .work/engine-step }
       # Profiles, calibration models and translations come from the pinned OrcaSlicer checkout.
       - name: Fetch OrcaSlicer sources
         run: bash -c 'source engine/scripts/common.sh && fetch_orca'
@@ -55,6 +57,7 @@ jobs:
         env:
           ENGINE_DIST_ST: ${{ github.workspace }}/.work/engine-st
           ENGINE_DIST_MT: ${{ github.workspace }}/.work/engine-mt
+          STEP_DIST: ${{ github.workspace }}/.work/engine-step
         run: npm run build
       - name: Deploy to Cloudflare Pages
         working-directory: app
@@ -111,6 +114,8 @@ jobs:
         with: { name: engine-st, path: .work/build-engine-st/dist }
       - uses: actions/download-artifact@v4
         with: { name: engine-mt, path: .work/build-engine-mt/dist }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-step, path: .work/build-step/dist }
       - name: Fetch OrcaSlicer sources
         run: bash -c 'source engine/scripts/common.sh && fetch_orca'
       - name: Install
