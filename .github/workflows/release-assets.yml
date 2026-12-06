@@ -38,6 +38,8 @@ jobs:
         with: { name: engine-st, path: .work/engine-st }
       - uses: actions/download-artifact@v4
         with: { name: engine-mt, path: .work/engine-mt }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-step, path: .work/engine-step }
       - name: Fetch OrcaSlicer sources
         run: bash -c 'source engine/scripts/common.sh && fetch_orca'
       - name: Install
@@ -48,6 +50,7 @@ jobs:
         env:
           ENGINE_DIST_ST: ${{ github.workspace }}/.work/engine-st
           ENGINE_DIST_MT: ${{ github.workspace }}/.work/engine-mt
+          STEP_DIST: ${{ github.workspace }}/.work/engine-step
         run: |
           npm run build:pi
           npx vite build --base ./ --outDir dist-docker

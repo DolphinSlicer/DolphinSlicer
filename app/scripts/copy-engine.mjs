@@ -1,6 +1,7 @@
 // Copy the built engine (engine/scripts/build-engine.sh st|mt) into public/engine/<hash>/ and
 // write public/engine-manifest.json. The directory is named by content hash so the files can be
-// cached forever. Sources: ENGINE_DIST_ST / ENGINE_DIST_MT, default ../.work/build-engine-*/dist.
+// cached forever. Sources: ENGINE_DIST_ST / ENGINE_DIST_MT, default ../.work/build-engine-*/dist,
+// and the STEP module (engine/scripts/build-step.sh) from STEP_DIST, default ../.work/build-step/dist.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,11 @@ for (const v of ['st', 'mt']) {
   for (const f of files) hash.update(readFileSync(f));
   found.push({ v, dist, files });
 }
+const stepDist = process.env.STEP_DIST ?? resolve(repo, '.work/build-step/dist');
+const stepFiles = ['step.mjs', 'step.wasm'].map((f) => resolve(stepDist, f));
+const step = stepFiles.every(existsSync);
+if (step) for (const f of stepFiles) hash.update(readFileSync(f));
+else console.warn(`copy-engine: no STEP module in ${stepDist}`);
 if (!found.some((b) => b.v === 'st')) {
   console.error('copy-engine: the single-threaded engine is required (engine/scripts/build-engine.sh st)');
   process.exit(1);
@@ -33,5 +39,9 @@ for (const { v, files } of found) {
   for (const f of files) cpSync(f, resolve(out, id, f.split('/').pop()));
   manifest.builds[v] = { module: `engine/${id}/slicer-${v}.mjs`, wasmBytes: statSync(files[1]).size };
 }
+if (step) {
+  for (const f of stepFiles) cpSync(f, resolve(out, id, f.split('/').pop()));
+  manifest.step = { module: `engine/${id}/step.mjs`, wasmBytes: statSync(stepFiles[1]).size };
+}
 writeFileSync(resolve(app, 'public/engine-manifest.json'), JSON.stringify(manifest, null, 2));
-console.log(`copy-engine: ${found.map((b) => b.v).join('+')} → public/engine/${id}`);
+console.log(`copy-engine: ${[...found.map((b) => b.v), ...(step ? ['step'] : [])].join('+')} → public/engine/${id}`);

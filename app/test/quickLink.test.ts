@@ -26,6 +26,7 @@ describe('slice-now links', () => {
   it('recognizes model files by their content', () => {
     expect(sniffExtension(binaryStl(3))).toBe('stl');
     expect(sniffExtension(text('solid cube\n facet normal 0 0 1\n'))).toBe('stl');
+    expect(sniffExtension(text('ISO-10303-21;\nHEADER;\n'))).toBe('step');
     expect(sniffExtension(text('PK\u0003\u0004rest'))).toBe('3mf');
     expect(sniffExtension(text('# made by x\nv 0 0 0\nv 1 0 0\nf 1 2 3\n'))).toBe('obj');
     expect(sniffExtension(text('<?xml version="1.0"?><amf unit="mm">'))).toBe('amf');
