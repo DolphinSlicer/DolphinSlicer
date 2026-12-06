@@ -1,6 +1,7 @@
 # Deploys main to Cloudflare Pages (dolphinslicer.app), and each pull request from this repository
 # to a preview (<branch>.dolphinslicer.pages.dev, linked in a PR comment), and runs the end-to-end
 # tests on the same engines. Pull requests from forks get neither: their workflows have no secrets.
+# Release pull requests (release-please) are skipped too: they change only the version and the changelog.
 # The engines come from build-engine.yml.
 name: deploy
 on:
@@ -21,7 +22,9 @@ concurrency:
 jobs:
   engine:
     name: Engine
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release-please--'))
     uses: ./.github/workflows/build-engine.yml
 
   deploy:
