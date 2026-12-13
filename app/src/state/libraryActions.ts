@@ -45,7 +45,11 @@ export async function addModels(
   const added: LibraryEntry[] = [];
   for (const f of list) {
     if (!isModelFile(f.name)) {
-      notify({ kind: 'warning', title: t('{name} was not added', { name: f.name }), message: t('Supported formats: STL, 3MF, OBJ, AMF.') });
+      notify({
+        kind: 'warning',
+        title: t('{name} was not added', { name: f.name }),
+        message: t('Supported formats: STL, 3MF, OBJ, AMF, STEP.'),
+      });
       continue;
     }
     busy('adding', f.name, true);

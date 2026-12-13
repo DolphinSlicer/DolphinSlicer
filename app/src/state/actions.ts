@@ -43,6 +43,7 @@ import { presetVendorIndex, profilesManifest, vendorBundle } from '../presets/pr
 import { BAD_NAME_CHARS, renamePresetFiles, renamePrinterFiles } from '../presets/renamePrinter';
 import { loadUserFiles, saveUserFiles } from '../presets/userStore';
 import { loadSchema } from '../settings/schema';
+import { isStepFile, stepTo3mf } from '../step/stepClient';
 import { ask } from '../ui/Confirm';
 import { describeError } from '../ui/errors';
 import { loadedCounts, onCollect, remember } from './history';
@@ -829,7 +830,7 @@ function meshesToGeometries(buf: ArrayBuffer, count: number): BufferGeometry[] {
   return out;
 }
 
-const SUPPORTED = /\.(stl|3mf|obj|amf)$/i;
+const SUPPORTED = /\.(stl|3mf|obj|amf|step|stp)$/i;
 
 /**
  * Start reading files immediately. Call this synchronously in the drop/change event, before any
@@ -856,14 +857,12 @@ function unreadable(name: string, e: unknown) {
 /** Models from files; `objectName` names a file's objects (else the file's names for them). */
 export async function importFiles(list: { name: string; bytes: Promise<ArrayBuffer>; objectName?: string }[]) {
   const accepted = list.filter((f) => SUPPORTED.test(f.name));
-  for (const f of list.filter((f) => !SUPPORTED.test(f.name))) {
-    const step = /\.(step|stp)$/i.test(f.name);
+  for (const f of list.filter((f) => !SUPPORTED.test(f.name)))
     notify({
       kind: 'warning',
       title: t('{name} was not imported', { name: f.name }),
-      message: step ? t('STEP isn’t supported yet. Use STL or 3MF.') : t('Supported formats: STL, 3MF, OBJ, AMF.'),
+      message: t('Supported formats: STL, 3MF, OBJ, AMF, STEP.'),
     });
-  }
   if (!accepted.length) return;
   set({ importing: true });
   try {
@@ -878,17 +877,22 @@ export async function importFiles(list: { name: string; bytes: Promise<ArrayBuff
         continue;
       }
       let r: { info: ModelInfo; meshes: ArrayBuffer };
+      // A STEP file is kept as the 3MF it becomes: one object with a part per solid.
+      let name = file.name;
       try {
-        r = await inspect(file.name, bytes);
+        if (isStepFile(name)) {
+          bytes = await stepTo3mf(name, bytes);
+          name = `${name}.3mf`;
+        }
+        r = await inspect(name, bytes);
       } catch (e) {
         notify({ kind: 'error', ...describeError(e), title: t('Could not open {name}', { name: file.name }) });
         continue;
       }
       // An OrcaSlicer (Bambu Studio) project opened on an empty plate: its settings too.
-      const settings =
-        r.info.bbl_3mf && get().objects.length === 0 && is3mfProject({ name: file.name, bytes }) ? r.info.project_config : undefined;
+      const settings = r.info.bbl_3mf && get().objects.length === 0 && is3mfProject({ name, bytes }) ? r.info.project_config : undefined;
       // All the files of one import are one step to undo.
-      addInspected({ name: file.name, bytes }, r.info, meshesToGeometries(r.meshes, r.info.objects.length), added, false, file.objectName);
+      addInspected({ name, bytes }, r.info, meshesToGeometries(r.meshes, r.info.objects.length), added, false, file.objectName);
       added = true;
       if (settings) await loadProjectSettings(file.name, settings);
     }
@@ -1030,7 +1034,7 @@ export async function checkVfaSpeed(start: number, end: number, step: number, no
 /** Read a model in the engine: its objects (with placement) and their meshes. Throws on failure. */
 export async function inspectModel(name: string, bytes: ArrayBuffer): Promise<{ info: ModelInfo; geometries: BufferGeometry[] }> {
   await aux.start();
-  const r = await inspect(name, bytes);
+  const r = isStepFile(name) ? await inspect(`${name}.3mf`, await stepTo3mf(name, bytes.slice(0))) : await inspect(name, bytes);
   return { info: r.info, geometries: meshesToGeometries(r.meshes, r.info.objects.length) };
 }
 

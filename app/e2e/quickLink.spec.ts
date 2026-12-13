@@ -62,6 +62,6 @@ test('links that cannot be opened say why', async ({ page }) => {
   await page.goto(link('https://models.example.test/missing.stl'));
   await expect(page.getByTestId('notice-error')).toContainText('HTTP 404');
   await page.goto(link('https://models.example.test/login'));
-  await expect(page.getByTestId('notice-error')).toContainText('not an STL, 3MF, OBJ or AMF file');
+  await expect(page.getByTestId('notice-error')).toContainText('not an STL, 3MF, OBJ, AMF or STEP file');
   await expect(page.getByTestId('object-list')).toHaveCount(0);
 });

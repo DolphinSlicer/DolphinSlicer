@@ -1,5 +1,5 @@
-# Builds the two WASM engines (st, mt) and uploads them as the artifacts engine-st and engine-mt,
-# for the deploy and the release workflows. They are cached by their sources: a commit that leaves
+# Builds the two WASM engines (st, mt) and the STEP module, uploaded as the artifacts engine-st,
+# engine-mt and engine-step, for the deploy and the release workflows. They are cached by their sources: a commit that leaves
 # engine/ alone reuses them, one that changes it builds them (cold: hours, with warm dependency and
 # compiler caches: much less).
 name: build-engine
@@ -33,7 +33,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .work/build-engine-${{ matrix.variant }}/dist
-          key: engine-dist-${{ matrix.variant }}-${{ hashFiles('engine/**', '!engine/test/**') }}
+          key: engine-dist-${{ matrix.variant }}-${{ hashFiles('engine/**', '!engine/test/**', '!engine/step/**', '!engine/scripts/build-step.sh') }}
       - name: Free disk space
         if: steps.dist.outputs.cache-hit != 'true'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -65,5 +65,47 @@ jobs:
         with:
           name: engine-${{ matrix.variant }}
           path: .work/build-engine-${{ matrix.variant }}/dist/slicer-${{ matrix.variant }}.*
+          retention-days: 1
+          if-no-files-found: error
+
+  # The STEP module (engine/step): OpenCASCADE and a small reader, uploaded as engine-step.
+  step:
+    name: STEP module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      DEPS_JOBS: 4
+      ENGINE_JOBS: 4
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.ref }}' }
+      - name: STEP module built from these sources
+        id: dist
+        uses: actions/cache@v4
+        with:
+          path: .work/build-step/dist
+          key: step-dist-${{ hashFiles('engine/step/**', 'engine/scripts/build-step.sh', 'engine/versions.env', 'engine/docker/Dockerfile') }}
+      - name: Cache OpenCASCADE
+        if: steps.dist.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .work/deps-step
+          key: deps-step-${{ hashFiles('engine/versions.env', 'engine/step/deps/**', 'engine/docker/Dockerfile') }}
+      - name: Cache compiler output
+        if: steps.dist.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            .work/ccache
+            .work/emcache
+          key: ccache-step-${{ github.sha }}
+          restore-keys: ccache-step-
+      - name: Build
+        if: steps.dist.outputs.cache-hit != 'true'
+        run: engine/scripts/build-step.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-step
+          path: .work/build-step/dist/step.*
           retention-days: 1
           if-no-files-found: error

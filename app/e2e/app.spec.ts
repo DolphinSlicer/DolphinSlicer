@@ -1,6 +1,8 @@
 // Import → slice → cancel → slice → download, in the multithreaded build
 // (cross-origin isolated) and in the single-threaded fallback; forced OOM; About/source link.
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { boxStl, plain3mf, plain3mfOf, sphereStl } from './models';
 
@@ -213,16 +215,30 @@ test('a slice that ends while the settings are open leaves them open', async ({ 
   await expect(page.getByTestId('tab-settings')).toHaveAttribute('aria-selected', 'true');
 });
 
-test('STEP files get a clear message', async ({ page }) => {
+test('a STEP file is one object with a part per solid', async ({ page }) => {
+  await ready(page);
+  // OrcaSlicer's test file: three boxes, two with non-ASCII names.
+  const buffer = readFileSync(resolve(import.meta.dirname, '../../.work/orca-src/tests/data/utf8_part_names.step'));
+  await page.getByTestId('file-input').setInputFiles({ name: 'boxes.step', mimeType: 'model/step', buffer });
+  await expect(page.getByTestId('object-list').locator('li')).toHaveText(['boxes.step']);
+  const parts = await page.evaluate(
+    () =>
+      (window as unknown as { __orca: { store: { getState(): { objects: { parts: number }[] } } } }).__orca.store.getState().objects[0]!
+        .parts,
+  );
+  expect(parts).toBe(3);
+});
+
+test('a STEP file that cannot be read says so', async ({ page }) => {
   await ready(page);
   await page.getByTestId('file-input').setInputFiles({ name: 'part.step', mimeType: 'model/step', buffer: Buffer.from('ISO-10303-21;') });
-  await expect(page.getByTestId('notice-warning')).toContainText('STEP isn’t supported yet');
+  await expect(page.getByTestId('notice-error')).toContainText('Loading of a model file failed.');
 });
 
 test('a long file name wraps inside its notice', async ({ page }) => {
   await ready(page);
-  const name = 'obj_1_george_floyedopus_Vzbot_Vzbot_330_0.4_nozzle_with_a_very_long_file_name.step';
-  await page.getByTestId('file-input').setInputFiles({ name, mimeType: 'model/step', buffer: Buffer.from('ISO-10303-21;') });
+  const name = 'obj_1_george_floyedopus_Vzbot_Vzbot_330_0.4_nozzle_with_a_very_long_file_name.f3d';
+  await page.getByTestId('file-input').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
   const notice = page.getByTestId('notice-warning');
   await expect(notice).toContainText(name);
   // No text runs past the notice's right edge.

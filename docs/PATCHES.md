@@ -31,6 +31,14 @@ To edit the Orca series:
 | Boost 1.84.0 | `boost/0002-interval-wasm-rounding-control.patch` | WebAssembly has no rounding-mode control. Boost.Interval gets a backend that aborts on directed rounding instead of failing to compile or being silently unsound. See also `CGAL_ALWAYS_ROUND_TO_NEAREST`. | — |
 | oneTBB 2021.13.0 | `onetbb/wasm-exceptions.cmake` (CMake script, unmodified) | oneTBB's Emscripten profile forces legacy JS exceptions. We need native Wasm EH. | OrcaWasm (AGPL-3.0) @60a09e0 |
 
+## STEP module (`engine/step/deps/`)
+
+OpenCASCADE 8.0.1 gets Orca's own patch (`deps/OCCT/0001-BRepMesh-seam-pcurve-at-edge-parameter.patch`) and this one:
+
+| Dep | Patch | Why | Credit |
+|-----|-------|-----|--------|
+| OpenCASCADE 8.0.1 | `0001-OCCT-no-signal-conversion-under-Emscripten.patch` | `OCC_CATCH_SIGNALS` puts `setjmp` beside C++ exceptions in one function, which native Wasm EH cannot handle (wasm-opt rejects the module). WebAssembly has no signals to convert. | — |
+
 ## Toolchain (`engine/docker/`)
 
 | Patch | Why |

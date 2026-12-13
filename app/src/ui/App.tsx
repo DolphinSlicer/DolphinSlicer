@@ -473,7 +473,7 @@ function ObjectsCard() {
         ref={fileInput}
         type="file"
         multiple
-        accept=".stl,.3mf,.obj,.amf"
+        accept=".stl,.3mf,.obj,.amf,.step,.stp"
         hidden
         data-testid="file-input"
         onChange={(e) => {

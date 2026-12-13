@@ -5,6 +5,8 @@ import { type EngineFlavor, type EngineInfo, type Progress, SliceError } from '.
 
 export interface EngineManifest {
   builds: Partial<Record<EngineFlavor, { module: string; wasmBytes: number }>>;
+  /** The STEP module (engine/step), loaded when a STEP file is opened. */
+  step?: { module: string; wasmBytes: number };
 }
 
 let manifestPromise: Promise<EngineManifest> | null = null;

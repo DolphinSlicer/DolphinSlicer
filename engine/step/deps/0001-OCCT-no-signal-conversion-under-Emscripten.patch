@@ -1,0 +1,19 @@
+OCCT: no signal conversion and no -fexceptions/-fPIC under Emscripten
+
+WebAssembly has no signals to convert, and OCC_CATCH_SIGNALS puts setjmp beside C++
+exceptions in one function, which native WebAssembly exceptions cannot handle (wasm-opt
+fails to parse the linked module). The toolchain flags set the exception model.
+
+--- a/adm/cmake/occt_defs_flags.cmake
++++ b/adm/cmake/occt_defs_flags.cmake
+@@ -30,6 +30,10 @@
+   # suppress warning on using portable non-secure functions in favor of non-portable secure ones
+   # prevent min() and max() macros from Windows.h
+   add_definitions (-D_CRT_SECURE_NO_WARNINGS -D_CRT_NONSTDC_NO_DEPRECATE)
++elseif (EMSCRIPTEN)
++  # WebAssembly has no signals to convert, and setjmp beside C++ exceptions in one function
++  # (OCC_CATCH_SIGNALS) breaks the module with native WebAssembly exceptions. The exception
++  # model comes from the toolchain flags (-fwasm-exceptions), so no -fexceptions or -fPIC here.
+ else()
+   set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fexceptions")
+   set (CMAKE_C_FLAGS   "${CMAKE_C_FLAGS}   -fexceptions")

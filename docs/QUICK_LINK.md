@@ -10,8 +10,8 @@ site.
 https://dolphinslicer.app/?model=<address of the model file>
 ```
 
-The model address must be URL-encoded (in JavaScript, `encodeURIComponent(url)`). STL, 3MF, OBJ
-and AMF files work.
+The model address must be URL-encoded (in JavaScript, `encodeURIComponent(url)`). STL, 3MF, OBJ,
+AMF and STEP files work.
 
 ```html
 <a href="https://dolphinslicer.app/?model=https%3A%2F%2Fexample.com%2Ffiles%2Fbenchy.stl">

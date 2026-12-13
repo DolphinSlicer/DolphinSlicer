@@ -11,6 +11,7 @@ engine/scripts/build-deps.sh st      # WASM dependencies, single-threaded varian
 engine/scripts/build-deps.sh mt      # … multithreaded variant
 engine/scripts/build-engine.sh st    # patched Orca + bridge → .work/build-engine-st/dist/slicer-st.{mjs,wasm}
 engine/scripts/build-engine.sh mt
+engine/scripts/build-step.sh         # STEP module (OpenCASCADE) → .work/build-step/dist/step.{mjs,wasm}
 node engine/test/parity.mjs st       # slice the fixtures, compare with desktop reference G-code
 node engine/test/parity.mjs mt
 node engine/test/presets-check.mjs st  # compose a config with the engine's PresetBundle, slice with it
@@ -19,9 +20,19 @@ node engine/test/presets-user.mjs st   # user presets, desktop's into the engine
 node engine/test/presets-compare.mjs st # any preset's settings, for comparing presets side by side
 node engine/test/paint.mjs st           # support painting: brush, fill, gap fill; the paint in the slice
 node engine/test/preview.mjs st        # the preview's moves of a slice, and of the same G-code read as a file
+node engine/test/step.mjs            # STEP module: Orca's STEP tests, and its parts as one object in the engine
 node engine/test/bench-large.mjs both  # large-model timings → .work/bench/ (also big G-code for the preview benchmark)
 python3 -I engine/scripts/make-fixtures.py [name ...]   # regenerate fixtures with the desktop CLI
 ```
+
+## STEP module (`step/`)
+
+OpenCASCADE is not in the engine: it would make it much larger, and most sessions never open a
+STEP file. `step.wasm` holds OpenCASCADE 8.0.1 (Orca's version, options and patch; built by
+`step/deps` into `.work/deps-step`) and `step_module.cpp`, which reads and meshes a STEP file as
+Orca's `Format/STEP.cpp` does, with Orca's default deflections. The app loads it only for a STEP
+file and makes a plain 3MF of the parts (`app/src/step`): one object named after the file, a part
+per solid. The engine opens that like any other 3MF.
 
 ## API (version 3, `bridge/orca_engine.h`)
 
