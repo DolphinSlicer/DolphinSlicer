@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/DolphinSlicer/DolphinSlicer/compare/v0.2.0...v0.3.0) (2026-12-13)
+
+
+### Features
+
+* import STEP files ([#36](https://github.com/DolphinSlicer/DolphinSlicer/issues/36)) ([fc471fe](https://github.com/DolphinSlicer/DolphinSlicer/commit/fc471fe163fa77ef6b5c4d4013f0b58085a7f8f8))
+
 ## [0.2.0](https://github.com/DolphinSlicer/DolphinSlicer/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
